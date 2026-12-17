@@ -373,6 +373,20 @@
 
     .g-btn:disabled { opacity: 0.6; cursor: default; }
 
+    .g-btn.shake {
+      animation: shake 0.45s ease;
+      background: #f6d5de;
+      color: #a47180;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-5px); }
+      80% { transform: translateX(5px); }
+    }
+
     .g-btn.runner {
       position: fixed;
       z-index: 50;
@@ -526,8 +540,29 @@
         ] },
       { emoji: "🙈", q: "¿Te caigo bien?",
         btns: [{ t: "Sí", go: 5, say: "Ya sabía 😎" }, { t: "No", run: true }] },
+      { emoji: "📅", q: "A ver si me pones atención: ¿cuándo es mi cumpleaños?",
+        btns: [
+          { t: "25 de diciembre", wrong: "Ese es Navidad 😒 intenta otra vez" },
+          { t: "31 de diciembre", go: 6, say: "¡Bien! 🎆 Fin de año, el mejor día" },
+          { t: "14 de febrero", wrong: "Bonito día, pero no 😅" },
+          { t: "No me acuerdo 🙈", wrong: "Me ofendes 😤 piénsale" }
+        ] },
+      { emoji: "🎨", q: "¿Qué color no me gusta?",
+        btns: [
+          { t: "Rosa", wrong: "Nop, el rosa está bonito 🌸" },
+          { t: "Azul", wrong: "Frío, frío 🥶" },
+          { t: "Negro", go: 7, say: "Exacto 🖤❌ cero negro" },
+          { t: "Rojo", wrong: "Nada que ver ❤️" }
+        ] },
+      { emoji: "👀", q: "¿Qué crees que me gusta de ti?",
+        btns: [
+          { t: "Mi sonrisa", wrong: "También, pero hay algo más 👀" },
+          { t: "Mis ojos", go: 8, say: "Tus ojos 😍 me desarman cada vez" },
+          { t: "Mi forma de ser", wrong: "Casi… piensa en cómo me miras 👀" },
+          { t: "Todo 😏", wrong: "Sí, pero hay algo en especial 🙈" }
+        ] },
       { emoji: "🍰", q: "¿Me vas a guardar pastel?",
-        btns: [{ t: "Sí 🍰", go: 6 }, { t: "Te lo comes tú solo", shrink: true }] },
+        btns: [{ t: "Sí 🍰", go: 9 }, { t: "Te lo comes tú solo", shrink: true }] },
       { emoji: "🤗", q: "Última: ¿me debes un abrazo de cumpleaños?",
         btns: [
           { t: "Sí", go: "letter", say: "Anotado 📝 te lo cobro después 😌" },
@@ -558,6 +593,14 @@
         el.textContent = b.t;
         if (b.run) makeRunner(el, gSub);
         else if (b.shrink) makeShrinker(el, yesBtns);
+        else if (b.wrong) {
+          el.addEventListener("click", () => {
+            gSub.textContent = b.wrong;
+            el.classList.remove("shake");
+            void el.offsetWidth;
+            el.classList.add("shake");
+          });
+        }
         else {
           yesBtns.push(el);
           el.addEventListener("click", () => advance(b));
