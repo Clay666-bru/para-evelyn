@@ -291,16 +291,136 @@
       background: #f8bbd0;
       transform: translateY(-1px);
     }
+
+    /* ===== Juego de preguntas ===== */
+    .hidden { display: none !important; }
+
+    .game-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--paper);
+      border-radius: 22px;
+      padding: 34px 26px 30px;
+      text-align: center;
+      box-shadow: 0 22px 60px rgba(154, 48, 76, 0.18);
+      border: 1px solid rgba(216, 67, 103, 0.15);
+    }
+
+    .game-card.anim { animation: popIn 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
+
+    .game-emoji {
+      font-size: 3.2rem;
+      margin-bottom: 10px;
+      display: inline-block;
+      animation: wiggle 2.4s ease-in-out infinite;
+    }
+
+    @keyframes wiggle {
+      0%, 100% { transform: rotate(0); }
+      10% { transform: rotate(-10deg); }
+      20% { transform: rotate(10deg); }
+      30% { transform: rotate(0); }
+    }
+
+    .game-q {
+      font-family: 'Dancing Script', cursive;
+      font-size: clamp(1.9rem, 6vw, 2.3rem);
+      color: var(--accent);
+      line-height: 1.2;
+      margin-bottom: 8px;
+    }
+
+    .game-sub {
+      min-height: 1.5em;
+      font-size: 0.98rem;
+      color: #8a5a68;
+      margin-bottom: 22px;
+    }
+
+    .game-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: center;
+      align-items: center;
+      min-height: 60px;
+    }
+
+    .g-btn {
+      font-family: 'Quicksand', sans-serif;
+      font-weight: 600;
+      font-size: 1rem;
+      border: none;
+      border-radius: 999px;
+      padding: 12px 26px;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: transform 0.2s ease, background 0.2s ease, font-size 0.25s ease, padding 0.25s ease;
+    }
+
+    .g-btn.yes {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 8px 20px rgba(216, 67, 103, 0.3);
+    }
+
+    .g-btn.yes:hover { transform: translateY(-2px); }
+
+    .g-btn.no {
+      background: #fce4ec;
+      color: var(--accent);
+    }
+
+    .g-btn:disabled { opacity: 0.6; cursor: default; }
+
+    .g-btn.runner {
+      position: fixed;
+      z-index: 50;
+      transition: left 0.25s ease, top 0.25s ease;
+    }
+
+    .final-q {
+      margin-top: 30px;
+      padding-top: 22px;
+      border-top: 1px dashed rgba(216, 67, 103, 0.3);
+      text-align: center;
+    }
+
+    .final-q p {
+      font-weight: 600;
+      color: var(--accent);
+      margin-bottom: 14px;
+    }
+
+    .confetti {
+      position: fixed;
+      top: -40px;
+      z-index: 60;
+      pointer-events: none;
+      animation: fall linear forwards;
+    }
+
+    @keyframes fall {
+      to { transform: translateY(115vh) rotate(540deg); }
+    }
   </style>
 </head>
 <body>
   <div class="hearts-bg" id="hearts-bg"></div>
 
   <div class="stage">
-    <p class="hint" id="hint">Toca el sobre para abrir tu carta 💌</p>
+    <!-- Juego de preguntas -->
+    <section class="game-card anim" id="game">
+      <div class="game-emoji" id="g-emoji">👋</div>
+      <h2 class="game-q" id="g-q"></h2>
+      <p class="game-sub" id="g-sub"></p>
+      <div class="game-btns" id="g-btns"></div>
+    </section>
+
+    <p class="hint hidden" id="hint">Toca el sobre para abrir tu carta 💌</p>
 
     <!-- Sobre cerrado -->
-    <div class="envelope-wrapper" id="envelope" role="button" aria-label="Abrir carta para Evelyn">
+    <div class="envelope-wrapper hidden" id="envelope" role="button" aria-label="Abrir carta para Evelyn">
       <div class="env-back"></div>
       <div class="env-paper-peek">Para Evelyn 🍓</div>
       <div class="env-front"></div>
@@ -334,6 +454,14 @@
       <div class="letter-signature">
         <span>Con mucho cariño,</span>
         Isaac Arechiga
+      </div>
+
+      <div class="final-q">
+        <p id="final-text">¿Te gustó tu carta?</p>
+        <div class="game-btns" id="final-btns">
+          <button class="g-btn yes" id="final-yes" type="button">Sí 🥰</button>
+          <button class="g-btn no" id="final-no" type="button">No</button>
+        </div>
       </div>
 
       <button class="close-btn" id="close-btn" type="button">Volver a guardar en el sobre</button>
@@ -371,10 +499,175 @@
     });
 
     closeBtn.addEventListener("click", () => {
+      cleanupRunners();
       letter.classList.remove("show");
       envelope.classList.remove("opened", "opening");
       hint.style.opacity = "1";
     });
+
+    /* ===== Juego de preguntas ===== */
+    const game = document.getElementById("game");
+    const gEmoji = document.getElementById("g-emoji");
+    const gQ = document.getElementById("g-q");
+    const gSub = document.getElementById("g-sub");
+    const gBtns = document.getElementById("g-btns");
+
+    const steps = [
+      { emoji: "👋", q: "Hola, Evelyn", sub: "Antes de tu sorpresa tienes que pasar un pequeño juego 😏",
+        btns: [{ t: "Va, empecemos 🎮", go: 1 }] },
+      { emoji: "🎁", q: "¿Quieres ver tu sorpresa?",
+        btns: [{ t: "Sí 😊", go: 2 }, { t: "No", run: true }] },
+      { emoji: "🤨", q: "¿Segura segura?", sub: "Piénsalo bien…",
+        btns: [{ t: "Sí, segura", go: 3 }, { t: "No", shrink: true }] },
+      { emoji: "🧠", q: "Pregunta difícil: ¿quién es la más bonita del mundo?",
+        btns: [
+          { t: "Evelyn", go: 4, say: "Correcto ✅ respuesta perfecta" },
+          { t: "Yo 😌", go: 4, say: "También correcto ✅ (son la misma persona)" }
+        ] },
+      { emoji: "🙈", q: "¿Te caigo bien?",
+        btns: [{ t: "Sí", go: 5, say: "Ya sabía 😎" }, { t: "No", run: true }] },
+      { emoji: "🍰", q: "¿Me vas a guardar pastel?",
+        btns: [{ t: "Sí 🍰", go: 6 }, { t: "Te lo comes tú solo", shrink: true }] },
+      { emoji: "🤗", q: "Última: ¿me debes un abrazo de cumpleaños?",
+        btns: [
+          { t: "Sí", go: "letter", say: "Anotado 📝 te lo cobro después 😌" },
+          { t: "Obviamente sí", go: "letter", say: "Anotado 📝 te lo cobro después 😌" }
+        ] }
+    ];
+
+    function cleanupRunners() {
+      document.querySelectorAll("body > .g-btn.runner").forEach(b => b.remove());
+    }
+
+    function showStep(i) {
+      cleanupRunners();
+      const s = steps[i];
+      gEmoji.textContent = s.emoji;
+      gQ.textContent = s.q;
+      gSub.textContent = s.sub || "";
+      gBtns.innerHTML = "";
+      game.classList.remove("anim");
+      void game.offsetWidth;
+      game.classList.add("anim");
+
+      const yesBtns = [];
+      s.btns.forEach(b => {
+        const el = document.createElement("button");
+        el.type = "button";
+        el.className = "g-btn " + (b.run || b.shrink ? "no" : "yes");
+        el.textContent = b.t;
+        if (b.run) makeRunner(el, gSub);
+        else if (b.shrink) makeShrinker(el, yesBtns);
+        else {
+          yesBtns.push(el);
+          el.addEventListener("click", () => advance(b));
+        }
+        gBtns.appendChild(el);
+      });
+    }
+
+    function advance(b) {
+      if (b.say) {
+        gSub.textContent = b.say;
+        gBtns.querySelectorAll("button").forEach(x => (x.disabled = true));
+        cleanupRunners();
+        setTimeout(() => goTo(b.go), 1200);
+      } else {
+        goTo(b.go);
+      }
+    }
+
+    function goTo(go) {
+      if (go === "letter") openSurprise();
+      else showStep(go);
+    }
+
+    // Botón "No" que se escapa
+    const runTexts = ["No", "Nop 😜", "Atrápame", "Muy lenta 😂", "Casi…", "Ni lo intentes", "Ese botón no sirve 🤭"];
+    function makeRunner(el, msgEl) {
+      let n = 0;
+      const escape = (e) => {
+        if (e) e.preventDefault();
+        if (!el.classList.contains("runner")) {
+          const r = el.getBoundingClientRect();
+          document.body.appendChild(el);
+          el.classList.add("runner");
+          el.style.left = r.left + "px";
+          el.style.top = r.top + "px";
+          void el.offsetWidth;
+        }
+        n++;
+        el.textContent = runTexts[n % runTexts.length];
+        const pad = 16;
+        const x = pad + Math.random() * Math.max(0, window.innerWidth - el.offsetWidth - pad * 2);
+        const y = pad + Math.random() * Math.max(0, window.innerHeight - el.offsetHeight - pad * 2);
+        el.style.left = x + "px";
+        el.style.top = y + "px";
+        if (n === 6) msgEl.textContent = "Ya ríndete, ese botón no funciona 😂";
+      };
+      el.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") escape(); });
+      el.addEventListener("pointerdown", escape);
+      el.addEventListener("click", escape);
+    }
+
+    // Botón "No" que se hace chiquito mientras el "Sí" crece
+    const shrinkTexts = ["¿Neta? 🥺", "Piénsalo otra vez…", "Te doy una última oportunidad", "Ándale, pícale al otro 😌", "Ese botón ya casi no existe"];
+    function makeShrinker(el, yesBtns) {
+      let n = 0;
+      el.addEventListener("click", () => {
+        n++;
+        gSub.textContent = shrinkTexts[Math.min(n - 1, shrinkTexts.length - 1)];
+        const sn = Math.max(0.4, 1 - n * 0.15);
+        el.style.fontSize = sn + "rem";
+        el.style.padding = (12 * sn) + "px " + (26 * sn) + "px";
+        const sy = 1 + n * 0.2;
+        yesBtns.forEach(y => {
+          y.style.fontSize = sy + "rem";
+          y.style.padding = (12 * sy) + "px " + (26 * sy) + "px";
+        });
+        if (n >= 5) {
+          el.remove();
+          gSub.textContent = "Listo, ya no hay opción 😌";
+        }
+      });
+    }
+
+    function openSurprise() {
+      cleanupRunners();
+      game.classList.add("hidden");
+      hint.textContent = "Ganaste 🏆 Ahora sí, toca el sobre para abrir tu carta 💌";
+      hint.classList.remove("hidden");
+      envelope.classList.remove("hidden");
+      burst(30);
+    }
+
+    function burst(count) {
+      const items = ["❤", "💖", "🎉", "🎂", "✨", "🍓", "💕"];
+      for (let i = 0; i < count; i++) {
+        const s = document.createElement("span");
+        s.className = "confetti";
+        s.textContent = items[i % items.length];
+        s.style.left = Math.random() * 100 + "vw";
+        s.style.fontSize = (16 + Math.random() * 18) + "px";
+        s.style.animationDuration = (2.5 + Math.random() * 2.5) + "s";
+        s.style.animationDelay = Math.random() * 0.8 + "s";
+        document.body.appendChild(s);
+        setTimeout(() => s.remove(), 6500);
+      }
+    }
+
+    // Pregunta final dentro de la carta
+    const finalText = document.getElementById("final-text");
+    const finalBtns = document.getElementById("final-btns");
+    makeRunner(document.getElementById("final-no"), finalText);
+    document.getElementById("final-yes").addEventListener("click", () => {
+      cleanupRunners();
+      finalBtns.remove();
+      finalText.textContent = "Sabía que sí 😌❤ ¡Feliz cumpleaños, Evelyn! 🎂";
+      burst(60);
+    });
+
+    showStep(0);
   </script>
 </body>
 </html>
