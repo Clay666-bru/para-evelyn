@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Para Evelyn 💌</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Quicksand:wght@400;500;600&display=swap');
+
+    :root {
+      --bg-1: #fde4ec;
+      --bg-2: #f8d0e0;
+      --env-body: #e75c7c;
+      --env-dark: #c94766;
+      --env-flap: #f06e8c;
+      --paper: #fffdf9;
+      --ink: #3a2d32;
+      --accent: #d84367;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      background: linear-gradient(135deg, var(--bg-1), var(--bg-2), #fff0f5);
+      font-family: 'Quicksand', sans-serif;
+      color: var(--ink);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* Corazones flotando en el fondo */
+    .hearts-bg {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+    }
+
+    .floating-heart {
+      position: absolute;
+      bottom: -30px;
+      color: rgba(216, 67, 103, 0.25);
+      font-size: 20px;
+      animation: floatUp linear infinite;
+    }
+
+    @keyframes floatUp {
+      0% { transform: translateY(0) scale(0.8) rotate(0deg); opacity: 0; }
+      15% { opacity: 0.9; }
+      100% { transform: translateY(-110vh) scale(1.2) rotate(25deg); opacity: 0; }
+    }
+
+    .stage {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+      max-width: 600px;
+    }
+
+    .hint {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--accent);
+      margin-bottom: 18px;
+      letter-spacing: 0.3px;
+      transition: opacity 0.4s ease;
+    }
+
+    /* Contenedor del sobre */
+    .envelope-wrapper {
+      position: relative;
+      width: 310px;
+      height: 210px;
+      cursor: pointer;
+      perspective: 1000px;
+      transition: transform 0.6s ease, opacity 0.6s ease;
+    }
+
+    .envelope-wrapper:hover {
+      transform: translateY(-4px);
+    }
+
+    .envelope-wrapper.opened {
+      opacity: 0;
+      transform: scale(0.85) translateY(30px);
+      pointer-events: none;
+      position: absolute;
+    }
+
+    .env-back {
+      position: absolute;
+      inset: 0;
+      background: var(--env-dark);
+      border-radius: 12px;
+      box-shadow: 0 18px 40px rgba(201, 71, 102, 0.28);
+    }
+
+    .env-paper-peek {
+      position: absolute;
+      left: 14px;
+      right: 14px;
+      top: 12px;
+      bottom: 12px;
+      background: var(--paper);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Dancing Script', cursive;
+      font-size: 1.55rem;
+      color: var(--accent);
+      transition: transform 0.7s ease;
+      z-index: 2;
+    }
+
+    .env-front {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .env-front::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: var(--env-body);
+      clip-path: polygon(0 0, 50% 54%, 100% 0, 100% 100%, 0 100%);
+      border-radius: 12px;
+    }
+
+    .env-flap {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 118px;
+      background: var(--env-flap);
+      clip-path: polygon(0 0, 100% 0, 50% 100%);
+      transform-origin: top;
+      transition: transform 0.65s ease;
+      z-index: 4;
+      border-top-left-radius: 12px;
+      border-top-right-radius: 12px;
+    }
+
+    .seal {
+      position: absolute;
+      top: 96px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 44px;
+      height: 44px;
+      background: #fff;
+      color: var(--accent);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16);
+      z-index: 5;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+
+    .envelope-wrapper.opening .env-flap {
+      transform: rotateX(180deg);
+      z-index: 1;
+    }
+
+    .envelope-wrapper.opening .seal {
+      opacity: 0;
+      transform: translateX(-50%) scale(0.5);
+    }
+
+    .envelope-wrapper.opening .env-paper-peek {
+      transform: translateY(-75px);
+    }
+
+    /* Carta abierta */
+    .letter-card {
+      display: none;
+      width: 100%;
+      background: var(--paper);
+      border-radius: 18px;
+      padding: 36px 28px;
+      box-shadow: 0 22px 60px rgba(154, 48, 76, 0.18);
+      border: 1px solid rgba(216, 67, 103, 0.15);
+      position: relative;
+      animation: popIn 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @media (min-width: 600px) {
+      .letter-card {
+        padding: 46px 44px;
+      }
+    }
+
+    .letter-card.show {
+      display: block;
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(28px) scale(0.95); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .letter-header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .letter-date {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: #a47180;
+      margin-bottom: 6px;
+    }
+
+    .letter-title {
+      font-family: 'Dancing Script', cursive;
+      font-size: clamp(2.1rem, 6vw, 2.7rem);
+      color: var(--accent);
+      line-height: 1.15;
+    }
+
+    .divider {
+      width: 60px;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--accent), transparent);
+      margin: 14px auto 0;
+    }
+
+    .letter-body p {
+      font-size: 1.02rem;
+      line-height: 1.78;
+      margin-bottom: 16px;
+      text-align: left;
+      color: #423338;
+    }
+
+    .letter-signature {
+      margin-top: 26px;
+      text-align: right;
+      font-family: 'Dancing Script', cursive;
+      font-size: 1.9rem;
+      color: var(--accent);
+      line-height: 1.2;
+    }
+
+    .letter-signature span {
+      display: block;
+      font-family: 'Quicksand', sans-serif;
+      font-size: 0.88rem;
+      font-weight: 500;
+      color: #a47180;
+      margin-bottom: 4px;
+    }
+
+    .close-btn {
+      display: block;
+      margin: 24px auto 0;
+      background: #fce4ec;
+      color: var(--accent);
+      border: none;
+      padding: 10px 22px;
+      border-radius: 999px;
+      font-family: 'Quicksand', sans-serif;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: background 0.2s ease, transform 0.15s ease;
+    }
+
+    .close-btn:hover {
+      background: #f8bbd0;
+      transform: translateY(-1px);
+    }
+  </style>
+</head>
+<body>
+  <div class="hearts-bg" id="hearts-bg"></div>
+
+  <div class="stage">
+    <p class="hint" id="hint">Toca el sobre para abrir tu carta 💌</p>
+
+    <!-- Sobre cerrado -->
+    <div class="envelope-wrapper" id="envelope" role="button" aria-label="Abrir carta para Evelyn">
+      <div class="env-back"></div>
+      <div class="env-paper-peek">Para Evelyn 🍓</div>
+      <div class="env-front"></div>
+      <div class="env-flap"></div>
+      <div class="seal">❤</div>
+    </div>
+
+    <!-- Carta abierta -->
+    <article class="letter-card" id="letter">
+      <div class="letter-header">
+        <div class="letter-date">17 de diciembre • Feliz Cumpleaños</div>
+        <h1 class="letter-title">Para Evelyn</h1>
+        <div class="divider"></div>
+      </div>
+
+      <div class="letter-body">
+        <p>
+          Feliz cumpleaños, Evelyn. Hoy celebro tu vida, tu existencia y la suerte tan grande que siento de que nuestros caminos se hayan cruzado y hoy nos gustemos de esta manera. Qué regalo tan bonito es verte cumplir un año más y notar cómo, poco a poco, fuimos construyendo algo tan real, tan cómplice y tan nuestro.
+        </p>
+        <p>
+          Cuando me detengo a pensarte, me doy cuenta de que no es casualidad lo que me haces sentir. Cada vez que coincidimos, me encanta buscar tu mirada y quedarme ahí un instante, viendo cómo tus ojos hablan incluso antes de que digas una palabra, cómo brillan cuando algo te alegra o cómo me desarman cuando nos miramos de frente. Hay una magia muy tuya en esos cruces de miradas que hacen que todo lo demás pierda prisa.
+        </p>
+        <p>
+          Hoy en tu día quiero desearte que la vida te devuelva multiplicado todo lo bueno que das, que no te falten motivos para sonreír con ganas y que cada meta que te propongas se vaya cumpliendo. Me encanta lo que estamos viviendo ahora, lo que se está formando entre los dos y la ilusión de seguir conociéndote y compartiendo muchísimos momentos más.
+        </p>
+        <p>
+          Que este nuevo año de vida venga lleno de instantes inolvidables, de risas que se quedan en el pecho y de días bonitos. Feliz cumpleaños, Evelyn; me gustas muchísimo hoy y me encantaría seguir estando cerca para ver todo lo que viene.
+        </p>
+      </div>
+
+      <div class="letter-signature">
+        <span>Con mucho cariño,</span>
+        Isaac Arechiga
+      </div>
+
+      <button class="close-btn" id="close-btn" type="button">Volver a guardar en el sobre</button>
+    </article>
+  </div>
+
+  <script>
+    const envelope = document.getElementById("envelope");
+    const letter = document.getElementById("letter");
+    const hint = document.getElementById("hint");
+    const closeBtn = document.getElementById("close-btn");
+    const heartsBg = document.getElementById("hearts-bg");
+
+    // Crear corazones flotantes suaves en el fondo
+    const symbols = ["♥", "♡", "✿", "·"];
+    for (let i = 0; i < 18; i++) {
+      const span = document.createElement("span");
+      span.className = "floating-heart";
+      span.textContent = symbols[i % symbols.length];
+      span.style.left = Math.random() * 100 + "vw";
+      span.style.fontSize = (12 + Math.random() * 16) + "px";
+      span.style.animationDuration = (9 + Math.random() * 10) + "s";
+      span.style.animationDelay = (-Math.random() * 15) + "s";
+      heartsBg.appendChild(span);
+    }
+
+    envelope.addEventListener("click", () => {
+      envelope.classList.add("opening");
+      hint.style.opacity = "0";
+
+      setTimeout(() => {
+        envelope.classList.add("opened");
+        letter.classList.add("show");
+      }, 650);
+    });
+
+    closeBtn.addEventListener("click", () => {
+      letter.classList.remove("show");
+      envelope.classList.remove("opened", "opening");
+      hint.style.opacity = "1";
+    });
+  </script>
+</body>
+</html>
